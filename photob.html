@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aesthetic Photo Booth ✨🎀</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Pacifico&display=swap');
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            background-image: radial-gradient(#ffd1dc 1.5px, transparent 1.5px), radial-gradient(#e0c3fc 1.5px, #fff9fb 1.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 15px;
+            color: #4a4a4a;
+        }
+        /* Heading ek hi line mein rahegi */
+        h1 {
+            font-family: 'Pacifico', cursive;
+            color: #e87a90;
+            font-size: clamp(20px, 4vw, 30px);
+            white-space: nowrap;
+            margin-bottom: 12px;
+            letter-spacing: 0.5px;
+            text-align: center;
+        }
+        .booth-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(232, 122, 144, 0.18);
+            border: 2px solid #ffe4e9;
+            text-align: center;
+            max-width: 480px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        video, canvas {
+            width: 100%;
+            max-width: 420px;
+            border-radius: 16px;
+            border: 4px solid #fff;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            background: #222;
+            transform: scaleX(-1); /* Mirror effect for selfie */
+        }
+        canvas {
+            display: none;
+            cursor: crosshair;
+            transform: none; /* Captured photo ulta na ho */
+        }
+        #cameraError {
+            display: none;
+            background: #ffeef2;
+            color: #d81b60;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin-bottom: 12px;
+            border: 1px solid #f8bbd0;
+            text-align: left;
+            line-height: 1.4;
+        }
+        .controls {
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        button {
+            font-family: 'Quicksand', sans-serif;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        .btn-snap { background: #f48fb1; color: white; box-shadow: 0 4px 12px rgba(244, 143, 177, 0.4); }
+        .btn-retake { background: #b0bec5; color: white; display: none; }
+        .btn-undo { background: #ce93d8; color: white; display: none; }
+        .btn-download { background: #80cbc4; color: white; display: none; box-shadow: 0 4px 12px rgba(128, 203, 196, 0.4); }
+
+        .stickers-panel {
+            margin-top: 15px;
+            padding: 12px;
+            background: #fff5f7;
+            border: 1.5px dashed #f8bbd0;
+            border-radius: 16px;
+            display: none;
+        }
+        .stickers-panel p {
+            margin: 0 0 8px 0;
+            font-size: 12px;
+            color: #d81b60;
+            font-weight: 700;
+        }
+        .sticker-grid {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .sticker-btn {
+            background: white;
+            border: 2px solid #fce4ec;
+            border-radius: 12px;
+            padding: 6px 12px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .sticker-btn.active {
+            border-color: #f48fb1;
+            background: #ffeef2;
+            transform: scale(1.08);
+        }
+        .size-control {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        input[type="range"] {
+            accent-color: #f48fb1;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>✨ Aesthetic Photo Booth 🎀</h1>
+
+    <div class="booth-container">
+        <div id="cameraError"></div>
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+
+        <div class="controls">
+            <button class="btn-snap" id="snapBtn" onclick="takePhoto()">📸 Snap Photo</button>
+            <button class="btn-undo" id="undoBtn" onclick="undoSticker()">↩️ Undo</button>
+            <button class="btn-retake" id="retakeBtn" onclick="retakePhoto()">🔄 Retake</button>
+            <button class="btn-download" id="downloadBtn" onclick="downloadPhoto()">✨ Save Photo</button>
+        </div>
+
+        <div class="stickers-panel" id="stickersPanel">
+            <p>Select a sticker & tap on your photo! 👇</p>
+            <div class="sticker-grid">
+                <!-- Sirf pure emojis hain -->
+                <button class="sticker-btn active" onclick="selectSticker('🎀', this)">🎀</button>
+                <button class="sticker-btn" onclick="selectSticker('✨', this)">✨</button>
+                <button class="sticker-btn" onclick="selectSticker('🕶️', this)">🕶️</button>
+                <button class="sticker-btn" onclick="selectSticker('💌', this)">💌</button>
+                <button class="sticker-btn" onclick="selectSticker('👼', this)">👼</button>
+                <button class="sticker-btn" onclick="selectSticker('🌸', this)">🌸</button>
+            </div>
+
+            <div class="size-control">
+                <span>Size:</span>
+                <input type="range" id="stickerSize" min="30" value="70" max="120">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const errorBox = document.getElementById('cameraError');
+        
+        const snapBtn = document.getElementById('snapBtn');
+        const retakeBtn = document.getElementById('retakeBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const stickersPanel = document.getElementById('stickersPanel');
+        const sizeSlider = document.getElementById('stickerSize');
+
+        let selectedSticker = '🎀';
+        let baseImage = null; 
+        let placedStickers = []; 
+
+        // Camera Start with English Error Message
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: "user" }, 
+                    audio: false 
+                });
+                video.srcObject = stream;
+            } catch (err) {
+                errorBox.style.display = 'block';
+                errorBox.innerHTML = `⚠️ <b>Camera Error:</b> Could not access camera.<br>Mobile browsers sometimes block camera permissions on local files. Please check browser settings and allow camera access.`;
+            }
+        }
+        startCamera();
+
+        // Take Photo
+        function takePhoto() {
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+
+            ctx.save();
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, -canvas.width, 0, canvas.width, canvas.height);
+            ctx.restore();
+
+            baseImage = new Image();
+            baseImage.src = canvas.toDataURL();
+            placedStickers = [];
+
+            video.style.display = 'none';
+            canvas.style.display = 'block';
+            snapBtn.style.display = 'none';
+            retakeBtn.style.display = 'inline-block';
+            undoBtn.style.display = 'inline-block';
+            downloadBtn.style.display = 'inline-block';
+            stickersPanel.style.display = 'block';
+        }
+
+        // Select Sticker
+        function selectSticker(sticker, btnElement) {
+            selectedSticker = sticker;
+            document.querySelectorAll('.sticker-btn').forEach(btn => btn.classList.remove('active'));
+            btnElement.classList.add('active');
+        }
+
+        // Place Sticker on Click
+        canvas.addEventListener('click', function(event) {
+            if (!baseImage) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+
+            const x = (event.clientX - rect.left) * scaleX;
+            const y = (event.clientY - rect.top) * scaleY;
+            const size = parseInt(sizeSlider.value);
+
+            placedStickers.push({ text: selectedSticker, x: x, y: y, size: size });
+            redrawCanvas();
+        });
+
+        // Redraw Canvas
+        function redrawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(baseImage, 0, 0, canvas.width, canvas.height);
+
+            placedStickers.forEach(st => {
+                ctx.font = `${st.size}px Arial`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(st.text, st.x, st.y);
+            });
+        }
+
+        // Undo
+        function undoSticker() {
+            if (placedStickers.length > 0) {
+                placedStickers.pop();
+                redrawCanvas();
+            }
+        }
+
+        // Retake
+        function retakePhoto() {
+            video.style.display = 'block';
+            canvas.style.display = 'none';
+            snapBtn.style.display = 'inline-block';
+            retakeBtn.style.display = 'none';
+            undoBtn.style.display = 'none';
+            downloadBtn.style.display = 'none';
+            stickersPanel.style.display = 'none';
+        }
+
+        // Download
+        function downloadPhoto() {
+            const link = document.createElement('a');
+            link.download = 'aesthetic-besties.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+    </script>
+
+</body>
+</html>

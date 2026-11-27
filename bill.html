@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stylish Bill Calculator with Quantity & Dropdown</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e1e2f, #2a2a40);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: #252538;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 390px;
+        }
+        h2 {
+            text-align: center;
+            color: #00ffcc;
+            margin-bottom: 20px;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        .row {
+            display: flex;
+            gap: 10px;
+        }
+        .row .input-group {
+            flex: 1;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 13px;
+            color: #aaa;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #1a1a26;
+            color: #fff;
+            box-sizing: border-box;
+            outline: none;
+            border: 1px solid #444;
+        }
+        input:focus, select:focus {
+            border-color: #00ffcc;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #00ffcc;
+            color: #1e1e2f;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover {
+            background: #00cc99;
+        }
+        .summary {
+            margin-top: 20px;
+            background: #1a1a26;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #00ffcc;
+        }
+        .summary p {
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        #itemList {
+            max-height: 120px;
+            overflow-y: auto;
+            padding-left: 20px;
+            margin: 5px 0 15px 0;
+            color: #ccc;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>🛍️ Bill Calculator</h2>
+        
+        <!-- Dropdown List -->
+        <div class="input-group">
+            <label>Quick Select Item (Dropdown)</label>
+            <select id="itemDropdown" onchange="fillFromDropdown()">
+                <option value="">-- Choose an Item or Type Below --</option>
+                <option value="Hoodie" data-price="2500">Hoodie - Rs. 2500</option>
+                <option value="Sneakers" data-price="4500">Sneakers - Rs. 4500</option>
+                <option value="Cap" data-price="800">Cap - Rs. 800</option>
+                <option value="T-Shirt" data-price="1200">T-Shirt - Rs. 1200</option>
+                <option value="Suit" data-price="1200">Suit - Rs. 1500</option>
+                <option value="Baby suit" data-price="1200">Baby suit - Rs. 1000</option>
+                <option value="Boys Accessories" data-price="1200">Boys Accessories - Rs. 500</option>
+                <option value="Girls Accessories" data-price="1200">Girls Accessories - Rs. 700</option>
+                <option value="Girls pumpies" data-price="1200">Girls pumpies - Rs. 1600</option>
+                
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label>Item Name</label>
+            <input type="text" id="itemName" placeholder="e.g., Hoodie">
+        </div>
+        
+        <!-- Price and Quantity Side-by-Side -->
+        <div class="row">
+            <div class="input-group">
+                <label>Price (Rs.)</label>
+                <input type="number" id="itemPrice" placeholder="e.g., 1500">
+            </div>
+            <div class="input-group">
+                <label>Quantity</label>
+                <input type="number" id="itemQty" value="1" min="1">
+            </div>
+        </div>
+
+        <button onclick="addItem()">Add Item</button>
+
+        <div class="summary">
+            <p><strong>Added Items:</strong></p>
+            <ul id="itemList">
+                <li>No items added yet</li>
+            </ul>
+            <p><strong>Total Items (Qty):</strong> <span id="totalCount">0</span></p>
+            <p><strong>Total Bill:</strong> Rs. <span id="totalAmount">0.00</span></p>
+            <p><strong>Discount:</strong> <span id="discountLabel">No Discount</span></p>
+            <p><strong>Final Bill:</strong> Rs. <span id="finalAmount">0.00</span></p>
+        </div>
+    </div>
+
+    <script>
+        let total = 0.0;
+        let totalQtyCount = 0;
+        let itemsArray = [];
+
+        // Auto-fill name & price when dropdown changes
+        function fillFromDropdown() {
+            let dropdown = document.getElementById("itemDropdown");
+            let selectedOption = dropdown.options[dropdown.selectedIndex];
+            
+            let name = selectedOption.value;
+            let price = selectedOption.getAttribute("data-price");
+
+            if (name !== "") {
+                document.getElementById("itemName").value = name;
+                document.getElementById("itemPrice").value = price;
+            }
+        }
+
+        function addItem() {
+            let nameInput = document.getElementById("itemName").value.trim();
+            let priceInput = parseFloat(document.getElementById("itemPrice").value);
+            let qtyInput = parseInt(document.getElementById("itemQty").value);
+
+            if (nameInput === "" || isNaN(priceInput) || priceInput <= 0 || isNaN(qtyInput) || qtyInput <= 0) {
+                alert("Please enter valid item details, price, and quantity!");
+                return;
+            }
+
+            let itemSubtotal = priceInput * qtyInput;
+
+            // Store item with quantity and subtotal
+            itemsArray.push({ 
+                name: nameInput, 
+                price: priceInput, 
+                qty: qtyInput, 
+                subtotal: itemSubtotal 
+            });
+
+            total += itemSubtotal;
+            totalQtyCount += qtyInput;
+
+            let discount = 0;
+            let label = "No Discount";
+
+            if (total >= 5000) {
+                discount = total * 0.10;
+                label = "10% Discount (-Rs. " + discount.toFixed(2) + ")";
+            }
+
+            let final = total - discount;
+
+            // Render list with quantity breakdown
+            let listHTML = "";
+            itemsArray.forEach(item => {
+                listHTML += `<li>${item.name} (x${item.qty}) - Rs. ${item.subtotal.toFixed(2)}</li>`;
+            });
+            document.getElementById("itemList").innerHTML = listHTML;
+
+            // Update summary values
+            document.getElementById("totalCount").innerText = totalQtyCount;
+            document.getElementById("totalAmount").innerText = total.toFixed(2);
+            document.getElementById("discountLabel").innerText = label;
+            document.getElementById("finalAmount").innerText = final.toFixed(2);
+
+            // Reset inputs
+            document.getElementById("itemDropdown").value = "";
+            document.getElementById("itemName").value = "";
+            document.getElementById("itemPrice").value = "";
+            document.getElementById("itemQty").value = "1";
+        }
+    </script>
+
+</body>
+</html>
