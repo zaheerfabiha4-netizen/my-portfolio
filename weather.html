@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Dashboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+        :root {
+            --bg-gradient: linear-gradient(135deg, #f4f7f9 0%, #e4e9ed 100%);
+            --card-bg: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #cbd5e1;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg-gradient);
+            margin: 0;
+            padding: 40px 20px;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .weather-container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 420px;
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(30, 41, 59, 0.08);
+            border: 1.5px solid var(--border-color);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 24px;
+            color: var(--text-main);
+            margin-bottom: 20px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: var(--primary-hover);
+        }
+
+        .weather-info {
+            display: none;
+            margin-top: 20px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .city-name {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .temp {
+            font-size: 48px;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 15px 0;
+        }
+
+        .condition {
+            font-size: 16px;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: capitalize;
+        }
+
+        .error-msg {
+            color: #dc2626;
+            font-size: 14px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="weather-container">
+        <h1>Weather Dashboard 🌤️</h1>
+        
+        <div class="search-box">
+            <input type="text" id="cityInput" placeholder="Enter city name (e.g., London, Karachi)...">
+            <button onclick="getWeather()">Search</button>
+        </div>
+
+        <div id="errorMsg" class="error-msg">City not found. Please try again!</div>
+
+        <div id="weatherInfo" class="weather-info">
+            <div class="city-name" id="cityName">--</div>
+            <div class="temp" id="temp">--°C</div>
+            <div class="condition" id="condition">--</div>
+        </div>
+    </div>
+
+<script>
+        // Enter key dabane par bhi search chale
+        document.getElementById('cityInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                getWeather();
+            }
+        });
+
+        async function getWeather() {
+            const city = document.getElementById('cityInput').value.trim();
+            const weatherInfo = document.getElementById('weatherInfo');
+            const errorMsg = document.getElementById('errorMsg');
+
+            if (!city) {
+                errorMsg.innerText = "Please enter a city name first!";
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            // Loading state dikhayein
+            errorMsg.style.display = 'none';
+            weatherInfo.style.display = 'block';
+            document.getElementById('cityName').innerText = "Searching...";
+            document.getElementById('temp').innerText = "--°C";
+            document.getElementById('condition').innerText = "Fetching live data...";
+
+            try {
+                // Step 1: City ke coordinates mangwana
+                const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+                const geoResponse = await fetch(geoUrl);
+                
+                if (!geoResponse.ok) {
+                    throw new Error("Network response was not ok");
+                }
+
+                const geoData = await geoResponse.json();
+
+                if (!geoData.results || geoData.results.length === 0) {
+                    errorMsg.innerText = `Could not find "${city}". Check spelling and try again!`;
+                    errorMsg.style.display = 'block';
+                    weatherInfo.style.display = 'none';
+                    return;
+                }
+
+                const { latitude, longitude, name, country } = geoData.results[0];
+
+                // Step 2: Live weather mangwana
+                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`;
+                const weatherResponse = await fetch(weatherUrl);
+                const weatherData = await weatherResponse.json();
+
+                const temperature = weatherData.current_weather.temperature;
+                const weatherCode = weatherData.current_weather.weathercode;
+
+                document.getElementById('cityName').innerText = `${name}, ${country || ''}`;
+                document.getElementById('temp').innerText = `${temperature}°C`;
+                document.getElementById('condition').innerText = getWeatherCondition(weatherCode);
+
+            } catch (error) {
+                console.error("Fetch Error:", error);
+                errorMsg.innerText = "Connection error! Check your internet or run via Live Server.";
+                errorMsg.style.display = 'block';
+                weatherInfo.style.display = 'none';
+            }
+        }
+
+        function getWeatherCondition(code) {
+            const codes = {
+                0: "Clear sky ☀️",
+                1: "Mainly clear 🌤️",
+                2: "Partly cloudy ⛅",
+                3: "Overcast clouds ☁️",
+                45: "Foggy 🌫️",
+                48: "Depositing rime fog 🌫️",
+                51: "Light drizzle 🌧️",
+                53: "Moderate drizzle 🌧️",
+                61: "Slight rain 🌧️",
+                63: "Moderate rain 🌧️",
+                65: "Heavy rain 🌧️",
+                71: "Snowfall ❄️",
+                95: "Thunderstorm ⛈️"
+            };
+            return codes[code] || "Clear / Mild weather 🌤️";
+        }
+    </script>
+
+</body>
+</html>
